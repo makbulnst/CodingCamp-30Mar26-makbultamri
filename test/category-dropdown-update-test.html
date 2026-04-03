@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Category Dropdown Update Tests</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        #test-output {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>ExpenseTracker.updateCategoryDropdown Tests</h1>
+    <div id="test-output">Running tests...</div>
+
+    <!-- Load the main application code -->
+    <script src="../js/app.js"></script>
+    
+    <!-- Load and run the tests -->
+    <script>
+        // Capture console output
+        const output = [];
+        const originalLog = console.log;
+        const originalAssert = console.assert;
+        
+        console.log = function(...args) {
+            output.push(args.join(' '));
+            originalLog.apply(console, args);
+        };
+        
+        console.assert = function(condition, ...args) {
+            if (!condition) {
+                output.push('❌ ASSERTION FAILED: ' + args.join(' '));
+                originalLog.apply(console, ['❌ ASSERTION FAILED:', ...args]);
+            }
+            originalAssert.apply(console, [condition, ...args]);
+        };
+    </script>
+    <script src="category-dropdown-update.test.js"></script>
+    <script>
+        // Display output
+        document.getElementById('test-output').textContent = output.join('\n');
+        
+        // Restore console
+        console.log = originalLog;
+        console.assert = originalAssert;
+    </script>
+</body>
+</html>

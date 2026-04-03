@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage Performance Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      background-color: #f5f5f5;
+      border-radius: 3px;
+    }
+    .success {
+      color: green;
+    }
+    .warning {
+      color: orange;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Storage Performance Test</h1>
+  <p>This page tests the performance logging implementation for LocalStorageManager.</p>
+  
+  <div class="test-section">
+    <h2>Test 1: Small Dataset (Fast Write)</h2>
+    <button onclick="testSmallDataset()">Run Test</button>
+    <div id="test1-result" class="test-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 2: Large Dataset (Potentially Slow Write)</h2>
+    <button onclick="testLargeDataset()">Run Test</button>
+    <div id="test2-result" class="test-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 3: Multiple Writes</h2>
+    <button onclick="testMultipleWrites()">Run Test</button>
+    <div id="test3-result" class="test-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Console Output</h2>
+    <p>Open the browser console (F12) to see performance logs.</p>
+    <div id="console-output" class="test-result"></div>
+  </div>
+
+  <script>
+    // LocalStorageManager implementation with performance logging
+    class LocalStorageManager {
+      constructor(storageKey) {
+        this.storageKey = storageKey;
+      }
+
+      saveTransactions(transactions) {
+        // Start performance measurement
+        const startTime = performance.now();
+        
+        try {
+          const json = JSON.stringify(transactions);
+          localStorage.setItem(this.storageKey, json);
+          
+          // End performance measurement
+          const endTime = performance.now();
+          const duration = endTime - startTime;
+          
+          // Log storage operation performance
+          console.log(`Storage write completed in ${duration.toFixed(2)}ms`);
+          
+          // Warn if write exceeds 50ms threshold (Requirement 6.2)
+          if (duration > 50) {
+            console.warn(`Storage write exceeded 50ms threshold: ${duration.toFixed(2)}ms`);
+          }
+
+          return duration;
+        } catch (error) {
+          if (error.name === 'QuotaExceededError') {
+            throw new Error('Storage limit reached. Please delete some transactions to free up space.');
+          }
+          throw error;
+        }
+      }
+    }
+
+    const storageManager = new LocalStorageManager('test-transactions');
+
+    function testSmallDataset() {
+      const resultDiv = document.getElementById('test1-result');
+      resultDiv.innerHTML = 'Running test...';
+
+      const transactions = [
+        { id: '1', itemName: 'Lunch', amount: 12.50, category: 'Food', timestamp: Date.now() },
+        { id: '2', itemName: 'Bus fare', amount: 2.75, category: 'Transport', timestamp: Date.now() },
+        { id: '3', itemName: 'Movie', amount: 15.00, category: 'Fun', timestamp: Date.now() }
+      ];
+
+      const duration = storageManager.saveTransactions(transactions);
+      
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Transactions: ${transactions.length}<br>
+        Duration: <span class="success">${duration.toFixed(2)}ms</span><br>
+        Status: ${duration <= 50 ? '<span class="success">✓ Within 50ms threshold</span>' : '<span class="warning">⚠ Exceeded 50ms threshold</span>'}
+      `;
+    }
+
+    function testLargeDataset() {
+      const resultDiv = document.getElementById('test2-result');
+      resultDiv.innerHTML = 'Running test...';
+
+      // Create 1000 transactions
+      const transactions = Array.from({ length: 1000 }, (_, i) => ({
+        id: `${i}`,
+        itemName: `Transaction ${i}`,
+        amount: Math.random() * 100,
+        category: ['Food', 'Transport', 'Fun'][i % 3],
+        timestamp: Date.now() + i
+      }));
+
+      const duration = storageManager.saveTransactions(transactions);
+      
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Transactions: ${transactions.length}<br>
+        Duration: <span class="${duration > 50 ? 'warning' : 'success'}">${duration.toFixed(2)}ms</span><br>
+        Status: ${duration <= 50 ? '<span class="success">✓ Within 50ms threshold</span>' : '<span class="warning">⚠ Exceeded 50ms threshold</span>'}
+      `;
+    }
+
+    function testMultipleWrites() {
+      const resultDiv = document.getElementById('test3-result');
+      resultDiv.innerHTML = 'Running test...';
+
+      const durations = [];
+      const iterations = 10;
+
+      for (let i = 0; i < iterations; i++) {
+        const transactions = Array.from({ length: 50 }, (_, j) => ({
+          id: `${i}-${j}`,
+          itemName: `Item ${j}`,
+          amount: Math.random() * 100,
+          category: ['Food', 'Transport', 'Fun'][j % 3],
+          timestamp: Date.now() + j
+        }));
+
+        const duration = storageManager.saveTransactions(transactions);
+        durations.push(duration);
+      }
+
+      const avgDuration = durations.reduce((sum, d) => sum + d, 0) / durations.length;
+      const maxDuration = Math.max(...durations);
+      const minDuration = Math.min(...durations);
+
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Iterations: ${iterations}<br>
+        Average Duration: <span class="${avgDuration > 50 ? 'warning' : 'success'}">${avgDuration.toFixed(2)}ms</span><br>
+        Min Duration: ${minDuration.toFixed(2)}ms<br>
+        Max Duration: ${maxDuration.toFixed(2)}ms<br>
+        Status: ${maxDuration <= 50 ? '<span class="success">✓ All writes within 50ms threshold</span>' : '<span class="warning">⚠ Some writes exceeded 50ms threshold</span>'}
+      `;
+    }
+
+    // Capture console output
+    const originalLog = console.log;
+    const originalWarn = console.warn;
+    const consoleOutput = document.getElementById('console-output');
+
+    console.log = function(...args) {
+      originalLog.apply(console, args);
+      consoleOutput.innerHTML += `<div class="success">[LOG] ${args.join(' ')}</div>`;
+    };
+
+    console.warn = function(...args) {
+      originalWarn.apply(console, args);
+      consoleOutput.innerHTML += `<div class="warning">[WARN] ${args.join(' ')}</div>`;
+    };
+  </script>
+</body>
+</html>

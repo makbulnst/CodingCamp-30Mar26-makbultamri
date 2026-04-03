@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transaction List Sorting Tests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    .test-result {
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 4px;
+    }
+    .pass {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    .fail {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+    .test-group {
+      margin: 20px 0;
+      border-left: 3px solid #007bff;
+      padding-left: 15px;
+    }
+    #transaction-list {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Transaction List Sorting Tests</h1>
+  <div id="test-results"></div>
+  <div id="transaction-list"></div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    // Test framework
+    const results = [];
+    let currentGroup = '';
+
+    function describe(name, fn) {
+      currentGroup = name;
+      const groupDiv = document.createElement('div');
+      groupDiv.className = 'test-group';
+      groupDiv.innerHTML = `<h2>${name}</h2>`;
+      document.getElementById('test-results').appendChild(groupDiv);
+      fn();
+    }
+
+    function it(name, fn) {
+      try {
+        fn();
+        const resultDiv = document.createElement('div');
+        resultDiv.className = 'test-result pass';
+        resultDiv.textContent = `✓ ${name}`;
+        document.querySelector('.test-group:last-child').appendChild(resultDiv);
+        results.push({ group: currentGroup, name, passed: true });
+      } catch (error) {
+        const resultDiv = document.createElement('div');
+        resultDiv.className = 'test-result fail';
+        resultDiv.textContent = `✗ ${name}: ${error.message}`;
+        document.querySelector('.test-group:last-child').appendChild(resultDiv);
+        results.push({ group: currentGroup, name, passed: false, error: error.message });
+      }
+    }
+
+    function expect(actual) {
+      return {
+        toBe(expected) {
+          if (actual !== expected) {
+            throw new Error(`Expected ${actual} to be ${expected}`);
+          }
+        },
+        toContain(expected) {
+          if (!actual.includes(expected)) {
+            throw new Error(`Expected ${actual} to contain ${expected}`);
+          }
+        },
+        toBeTruthy() {
+          if (!actual) {
+            throw new Error(`Expected ${actual} to be truthy`);
+          }
+        }
+      };
+    }
+
+    // Run tests
+    describe('ExpenseTracker - Transaction List Rendering with Sorting', () => {
+      // Create test instances
+      const storageManager = {
+        saveTransactions: () => {},
+        loadTransactions: () => [],
+        saveSortPreference: () => {},
+        loadSortPreference: () => ({ criteria: 'timestamp', order: 'descending' })
+      };
+
+      const visualizer = {
+        updateChart: () => {}
+      };
+
+      const categoryManager = {
+        getAllCategories: () => ['Food', 'Transport', 'Fun'],
+        getCategoryColor: () => '#000000'
+      };
+
+      const sortController = new SortController(storageManager);
+      const expenseTracker = new ExpenseTracker(storageManager, visualizer, categoryManager, sortController);
+
+      // Add test transactions
+      expenseTracker.transactions = [
+        { id: '1', itemName: 'Lunch', amount: 15.50, category: 'Food', timestamp: 1000 },
+        { id: '2', itemName: 'Bus', amount: 5.00, category: 'Transport', timestamp: 2000 },
+        { id: '3', itemName: 'Movie', amount: 25.00, category: 'Fun', timestamp: 3000 },
+        { id: '4', itemName: 'Dinner', amount: 30.00, category: 'Food', timestamp: 4000 }
+      ];
+
+      describe('Sort by Amount', () => {
+        it('should render transactions sorted by amount ascending (Requirement 3.2)', () => {
+          expenseTracker.renderTransactionList('amount', 'ascending');
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items.length).toBe(4);
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Bus');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Lunch');
+          expect(items[2].querySelector('.transaction-name').textContent).toBe('Movie');
+          expect(items[3].querySelector('.transaction-name').textContent).toBe('Dinner');
+        });
+
+        it('should render transactions sorted by amount descending (Requirement 3.3)', () => {
+          expenseTracker.renderTransactionList('amount', 'descending');
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items.length).toBe(4);
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Dinner');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Movie');
+          expect(items[2].querySelector('.transaction-name').textContent).toBe('Lunch');
+          expect(items[3].querySelector('.transaction-name').textContent).toBe('Bus');
+        });
+      });
+
+      describe('Sort by Category', () => {
+        it('should render transactions grouped by category alphabetically (Requirement 4.1, 4.2)', () => {
+          expenseTracker.renderTransactionList('category', 'ascending');
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items.length).toBe(4);
+          
+          // Food group (Dinner before Lunch by timestamp)
+          expect(items[0].querySelector('.transaction-category').textContent).toBe('(Food)');
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Dinner');
+          expect(items[1].querySelector('.transaction-category').textContent).toBe('(Food)');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Lunch');
+          
+          // Fun group
+          expect(items[2].querySelector('.transaction-category').textContent).toBe('(Fun)');
+          expect(items[2].querySelector('.transaction-name').textContent).toBe('Movie');
+          
+          // Transport group
+          expect(items[3].querySelector('.transaction-category').textContent).toBe('(Transport)');
+          expect(items[3].querySelector('.transaction-name').textContent).toBe('Bus');
+        });
+      });
+
+      describe('Sort by Timestamp', () => {
+        it('should render transactions sorted by timestamp descending', () => {
+          expenseTracker.renderTransactionList('timestamp', 'descending');
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items.length).toBe(4);
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Dinner');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Movie');
+          expect(items[2].querySelector('.transaction-name').textContent).toBe('Bus');
+          expect(items[3].querySelector('.transaction-name').textContent).toBe('Lunch');
+        });
+
+        it('should render transactions sorted by timestamp ascending', () => {
+          expenseTracker.renderTransactionList('timestamp', 'ascending');
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items.length).toBe(4);
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Lunch');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Bus');
+          expect(items[2].querySelector('.transaction-name').textContent).toBe('Movie');
+          expect(items[3].querySelector('.transaction-name').textContent).toBe('Dinner');
+        });
+      });
+
+      describe('Default Sort Preference', () => {
+        it('should use sortController preference when no parameters provided (Requirement 3.4)', () => {
+          sortController.setSortPreference('amount', 'descending');
+          expenseTracker.renderTransactionList();
+          const items = document.querySelectorAll('.transaction-item');
+          expect(items[0].querySelector('.transaction-name').textContent).toBe('Dinner');
+          expect(items[1].querySelector('.transaction-name').textContent).toBe('Movie');
+        });
+      });
+
+      describe('Rendering Logic', () => {
+        it('should maintain delete buttons for all transactions', () => {
+          expenseTracker.renderTransactionList('amount', 'ascending');
+          const deleteButtons = document.querySelectorAll('.btn-delete');
+          expect(deleteButtons.length).toBe(4);
+        });
+
+        it('should maintain amount formatting with 2 decimal places', () => {
+          expenseTracker.renderTransactionList('amount', 'ascending');
+          const amounts = document.querySelectorAll('.transaction-amount');
+          expect(amounts[0].textContent).toBe('$5.00');
+          expect(amounts[1].textContent).toBe('$15.50');
+        });
+
+        it('should display empty state when no transactions', () => {
+          const originalTransactions = expenseTracker.transactions;
+          expenseTracker.transactions = [];
+          expenseTracker.renderTransactionList('amount', 'ascending');
+          const listContainer = document.getElementById('transaction-list');
+          expect(listContainer.innerHTML).toContain('No transactions yet');
+          expenseTracker.transactions = originalTransactions;
+        });
+      });
+    });
+
+    // Summary
+    setTimeout(() => {
+      const passed = results.filter(r => r.passed).length;
+      const failed = results.filter(r => !r.passed).length;
+      const summaryDiv = document.createElement('div');
+      summaryDiv.style.marginTop = '20px';
+      summaryDiv.style.padding = '15px';
+      summaryDiv.style.backgroundColor = failed === 0 ? '#d4edda' : '#f8d7da';
+      summaryDiv.style.borderRadius = '4px';
+      summaryDiv.innerHTML = `<h2>Test Summary</h2><p>Passed: ${passed} | Failed: ${failed}</p>`;
+      document.getElementById('test-results').appendChild(summaryDiv);
+    }, 100);
+  </script>
+</body>
+</html>

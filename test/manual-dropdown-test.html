@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Category Dropdown Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background-color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #5568d3;
+        }
+        select {
+            padding: 8px;
+            margin: 10px 0;
+            width: 100%;
+            font-size: 14px;
+        }
+        .log {
+            background-color: #f8f9fa;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Manual Category Dropdown Test</h1>
+    
+    <div class="test-section">
+        <h2>Category Dropdown</h2>
+        <select id="category">
+            <option value="">Select Category</option>
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Fun">Fun</option>
+        </select>
+        
+        <div>
+            <button onclick="testNoCustomCategories()">Test: No Custom Categories</button>
+            <button onclick="testWithCustomCategories()">Test: With Custom Categories</button>
+            <button onclick="testMaintainSelection()">Test: Maintain Selection</button>
+            <button onclick="testClearInvalidSelection()">Test: Clear Invalid Selection</button>
+        </div>
+        
+        <div class="log" id="log"></div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        let storageManager, categoryManager, sortController, visualizer, tracker;
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            logDiv.innerHTML += message + '<br>';
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function initializeTracker() {
+            storageManager = new LocalStorageManager('test-tracker');
+            categoryManager = new CategoryManager(storageManager, ['Food', 'Transport', 'Fun']);
+            sortController = new SortController(storageManager);
+            visualizer = { updateChart: () => {} };
+            tracker = new ExpenseTracker(storageManager, visualizer, categoryManager, sortController);
+        }
+        
+        function testNoCustomCategories() {
+            clearLog();
+            log('Test: Update dropdown with no custom categories');
+            initializeTracker();
+            
+            tracker.updateCategoryDropdown();
+            
+            const select = document.getElementById('category');
+            const options = Array.from(select.options);
+            
+            log(`Total options: ${options.length}`);
+            options.forEach((opt, i) => {
+                log(`  ${i}: "${opt.value}" - "${opt.textContent}"`);
+            });
+            
+            if (options.length === 4 && 
+                options[1].textContent === 'Food (default)' &&
+                options[2].textContent === 'Transport (default)' &&
+                options[3].textContent === 'Fun (default)') {
+                log('✓ Test PASSED');
+            } else {
+                log('✗ Test FAILED');
+            }
+        }
+        
+        function testWithCustomCategories() {
+            clearLog();
+            log('Test: Update dropdown with custom categories');
+            initializeTracker();
+            
+            categoryManager.addCustomCategory('Healthcare');
+            categoryManager.addCustomCategory('Entertainment');
+            
+            tracker.updateCategoryDropdown();
+            
+            const select = document.getElementById('category');
+            const options = Array.from(select.options);
+            
+            log(`Total options: ${options.length}`);
+            options.forEach((opt, i) => {
+                log(`  ${i}: "${opt.value}" - "${opt.textContent}"`);
+            });
+            
+            if (options.length === 6 && 
+                options[4].textContent === 'Healthcare (custom)' &&
+                options[5].textContent === 'Entertainment (custom)') {
+                log('✓ Test PASSED');
+            } else {
+                log('✗ Test FAILED');
+            }
+        }
+        
+        function testMaintainSelection() {
+            clearLog();
+            log('Test: Maintain selection if still valid');
+            initializeTracker();
+            
+            categoryManager.addCustomCategory('Healthcare');
+            
+            const select = document.getElementById('category');
+            select.value = 'Food';
+            log(`Initial selection: "${select.value}"`);
+            
+            tracker.updateCategoryDropdown();
+            
+            log(`Selection after update: "${select.value}"`);
+            
+            if (select.value === 'Food') {
+                log('✓ Test PASSED - Selection maintained');
+            } else {
+                log('✗ Test FAILED - Selection was lost');
+            }
+        }
+        
+        function testClearInvalidSelection() {
+            clearLog();
+            log('Test: Clear selection if category removed');
+            initializeTracker();
+            
+            categoryManager.addCustomCategory('Healthcare');
+            
+            // Manually add and select Healthcare
+            const select = document.getElementById('category');
+            const opt = document.createElement('option');
+            opt.value = 'Healthcare';
+            opt.textContent = 'Healthcare';
+            select.appendChild(opt);
+            select.value = 'Healthcare';
+            log(`Initial selection: "${select.value}"`);
+            
+            // Delete Healthcare
+            categoryManager.deleteCustomCategory('Healthcare', []);
+            
+            // Update dropdown
+            tracker.updateCategoryDropdown();
+            
+            log(`Selection after update: "${select.value}"`);
+            
+            if (select.value === '') {
+                log('✓ Test PASSED - Invalid selection cleared');
+            } else {
+                log('✗ Test FAILED - Invalid selection not cleared');
+            }
+        }
+        
+        // Run initial test
+        log('Ready to test! Click buttons above to run tests.');
+    </script>
+</body>
+</html>

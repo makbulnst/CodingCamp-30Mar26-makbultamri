@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI Performance Test - Task 8.3</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1000px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      background-color: #f5f5f5;
+      border-radius: 3px;
+    }
+    .success {
+      color: green;
+    }
+    .warning {
+      color: orange;
+    }
+    .error {
+      color: red;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      background-color: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+    button:hover {
+      background-color: #5568d3;
+    }
+    #total-balance {
+      font-size: 2rem;
+      font-weight: bold;
+      padding: 10px;
+      background-color: #e3f2fd;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+    #transaction-list {
+      min-height: 100px;
+      padding: 10px;
+      background-color: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>UI Performance Test - Task 8.3</h1>
+  <p>This page tests the performance optimizations for UI updates (Requirements 4.3, 4.4, 5.3, NFR-2).</p>
+  
+  <div class="test-section">
+    <h2>Test 1: Total Balance Update Performance (Requirements 4.3, 4.4)</h2>
+    <p>Tests that total balance updates complete within 100ms and log performance metrics.</p>
+    <button onclick="testTotalBalanceUpdate()">Run Test</button>
+    <div id="test1-result" class="test-result"></div>
+    <div id="total-balance">$0.00</div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 2: Chart Update Performance (Requirement 5.3)</h2>
+    <p>Tests that chart updates complete within 100ms and log performance metrics.</p>
+    <button onclick="testChartUpdate()">Run Test</button>
+    <div id="test2-result" class="test-result"></div>
+    <div class="chart-container">
+      <canvas id="spending-chart"></canvas>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 3: Multiple Rapid Updates</h2>
+    <p>Tests performance with multiple rapid updates (simulating real usage).</p>
+    <button onclick="testRapidUpdates()">Run Test</button>
+    <div id="test3-result" class="test-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 4: Large Dataset Performance</h2>
+    <p>Tests performance with a large number of transactions.</p>
+    <button onclick="testLargeDataset()">Run Test</button>
+    <div id="test4-result" class="test-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Console Output</h2>
+    <p>Open the browser console (F12) to see detailed performance logs.</p>
+    <div id="console-output" class="test-result"></div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    // Capture console output
+    const originalLog = console.log;
+    const originalWarn = console.warn;
+    const consoleOutput = document.getElementById('console-output');
+
+    console.log = function(...args) {
+      originalLog.apply(console, args);
+      const message = args.join(' ');
+      if (message.includes('balance update') || message.includes('Chart update')) {
+        consoleOutput.innerHTML += `<div class="success">[LOG] ${message}</div>`;
+      }
+    };
+
+    console.warn = function(...args) {
+      originalWarn.apply(console, args);
+      const message = args.join(' ');
+      if (message.includes('exceeded')) {
+        consoleOutput.innerHTML += `<div class="warning">[WARN] ${message}</div>`;
+      }
+    };
+
+    // Initialize components
+    const storageManager = new LocalStorageManager('test-ui-performance');
+    const canvasElement = document.getElementById('spending-chart');
+    const visualizer = new Visualizer(canvasElement);
+    const tracker = new ExpenseTracker(storageManager, visualizer);
+
+    function testTotalBalanceUpdate() {
+      const resultDiv = document.getElementById('test1-result');
+      resultDiv.innerHTML = 'Running test...';
+      consoleOutput.innerHTML = '';
+
+      // Add some transactions
+      tracker.transactions = [
+        { id: '1', itemName: 'Lunch', amount: 12.50, category: 'Food', timestamp: Date.now() },
+        { id: '2', itemName: 'Bus fare', amount: 2.75, category: 'Transport', timestamp: Date.now() },
+        { id: '3', itemName: 'Movie', amount: 15.00, category: 'Fun', timestamp: Date.now() }
+      ];
+
+      // Measure update time
+      const startTime = performance.now();
+      tracker.updateTotalDisplay();
+      const endTime = performance.now();
+      const duration = endTime - startTime;
+
+      const balanceElement = document.getElementById('total-balance');
+      const expectedTotal = 30.25;
+      const actualTotal = parseFloat(balanceElement.textContent.replace('$', ''));
+
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Transactions: ${tracker.transactions.length}<br>
+        Expected Total: $${expectedTotal.toFixed(2)}<br>
+        Actual Total: ${balanceElement.textContent}<br>
+        Duration: <span class="${duration > 100 ? 'warning' : 'success'}">${duration.toFixed(2)}ms</span><br>
+        Status: ${duration <= 100 ? '<span class="success">✓ Within 100ms threshold</span>' : '<span class="warning">⚠ Exceeded 100ms threshold</span>'}<br>
+        Correctness: ${Math.abs(actualTotal - expectedTotal) < 0.01 ? '<span class="success">✓ Correct calculation</span>' : '<span class="error">✗ Incorrect calculation</span>'}
+      `;
+    }
+
+    function testChartUpdate() {
+      const resultDiv = document.getElementById('test2-result');
+      resultDiv.innerHTML = 'Running test...';
+      consoleOutput.innerHTML = '';
+
+      const transactions = [
+        { id: '1', itemName: 'Lunch', amount: 12.50, category: 'Food', timestamp: Date.now() },
+        { id: '2', itemName: 'Dinner', amount: 20.00, category: 'Food', timestamp: Date.now() },
+        { id: '3', itemName: 'Bus fare', amount: 5.50, category: 'Transport', timestamp: Date.now() },
+        { id: '4', itemName: 'Movie', amount: 15.00, category: 'Fun', timestamp: Date.now() }
+      ];
+
+      // Measure update time (note: debounced, so we measure the actual update)
+      const startTime = performance.now();
+      visualizer._performChartUpdate(transactions);
+      const endTime = performance.now();
+      const duration = endTime - startTime;
+
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Transactions: ${transactions.length}<br>
+        Duration: <span class="${duration > 100 ? 'warning' : 'success'}">${duration.toFixed(2)}ms</span><br>
+        Status: ${duration <= 100 ? '<span class="success">✓ Within 100ms threshold</span>' : '<span class="warning">⚠ Exceeded 100ms threshold</span>'}<br>
+        Chart Labels: ${visualizer.chart.data.labels.join(', ')}<br>
+        Chart Data: ${visualizer.chart.data.datasets[0].data.map(v => v.toFixed(2)).join(', ')}
+      `;
+    }
+
+    function testRapidUpdates() {
+      const resultDiv = document.getElementById('test3-result');
+      resultDiv.innerHTML = 'Running test...';
+      consoleOutput.innerHTML = '';
+
+      const durations = [];
+      const iterations = 10;
+
+      for (let i = 0; i < iterations; i++) {
+        tracker.transactions = Array.from({ length: 5 }, (_, j) => ({
+          id: `${i}-${j}`,
+          itemName: `Item ${j}`,
+          amount: Math.random() * 50,
+          category: ['Food', 'Transport', 'Fun'][j % 3],
+          timestamp: Date.now() + j
+        }));
+
+        const startTime = performance.now();
+        tracker.updateTotalDisplay();
+        const endTime = performance.now();
+        durations.push(endTime - startTime);
+      }
+
+      const avgDuration = durations.reduce((sum, d) => sum + d, 0) / durations.length;
+      const maxDuration = Math.max(...durations);
+      const minDuration = Math.min(...durations);
+
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Iterations: ${iterations}<br>
+        Average Duration: <span class="${avgDuration > 100 ? 'warning' : 'success'}">${avgDuration.toFixed(2)}ms</span><br>
+        Min Duration: ${minDuration.toFixed(2)}ms<br>
+        Max Duration: ${maxDuration.toFixed(2)}ms<br>
+        Status: ${maxDuration <= 100 ? '<span class="success">✓ All updates within 100ms threshold</span>' : '<span class="warning">⚠ Some updates exceeded 100ms threshold</span>'}
+      `;
+    }
+
+    function testLargeDataset() {
+      const resultDiv = document.getElementById('test4-result');
+      resultDiv.innerHTML = 'Running test...';
+      consoleOutput.innerHTML = '';
+
+      // Create 100 transactions
+      tracker.transactions = Array.from({ length: 100 }, (_, i) => ({
+        id: `${i}`,
+        itemName: `Transaction ${i}`,
+        amount: Math.random() * 100,
+        category: ['Food', 'Transport', 'Fun'][i % 3],
+        timestamp: Date.now() + i
+      }));
+
+      // Test balance update
+      const balanceStart = performance.now();
+      tracker.updateTotalDisplay();
+      const balanceEnd = performance.now();
+      const balanceDuration = balanceEnd - balanceStart;
+
+      // Test chart update
+      const chartStart = performance.now();
+      visualizer._performChartUpdate(tracker.transactions);
+      const chartEnd = performance.now();
+      const chartDuration = chartEnd - chartStart;
+
+      resultDiv.innerHTML = `
+        <strong>Test Complete</strong><br>
+        Transactions: ${tracker.transactions.length}<br>
+        <br>
+        <strong>Balance Update:</strong><br>
+        Duration: <span class="${balanceDuration > 100 ? 'warning' : 'success'}">${balanceDuration.toFixed(2)}ms</span><br>
+        Status: ${balanceDuration <= 100 ? '<span class="success">✓ Within 100ms threshold</span>' : '<span class="warning">⚠ Exceeded 100ms threshold</span>'}<br>
+        <br>
+        <strong>Chart Update:</strong><br>
+        Duration: <span class="${chartDuration > 100 ? 'warning' : 'success'}">${chartDuration.toFixed(2)}ms</span><br>
+        Status: ${chartDuration <= 100 ? '<span class="success">✓ Within 100ms threshold</span>' : '<span class="warning">⚠ Exceeded 100ms threshold</span>'}
+      `;
+    }
+  </script>
+</body>
+</html>

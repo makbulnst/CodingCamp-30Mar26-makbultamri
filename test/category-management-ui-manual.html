@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Category Management UI Test</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <style>
+        body {
+            padding: 20px;
+        }
+        .test-section {
+            background-color: #f0f0f0;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-pass {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .test-fail {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>Category Management UI Manual Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Instructions</h2>
+        <ol>
+            <li>Add a custom category (e.g., "Healthcare")</li>
+            <li>Verify it appears in the custom category list with a color preview</li>
+            <li>Verify it appears in the transaction form dropdown</li>
+            <li>Try adding a duplicate category - should show error</li>
+            <li>Try adding an empty category - should show error</li>
+            <li>Add a transaction with the custom category</li>
+            <li>Delete the custom category - should show confirmation with transaction count</li>
+            <li>Verify the transaction was reassigned to "Food"</li>
+            <li>Verify the category was removed from the dropdown</li>
+        </ol>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Expense Tracker</h1>
+        </header>
+
+        <section id="total-balance-section">
+            <h2>Total Balance</h2>
+            <div id="total-balance" class="balance-amount">$0.00</div>
+        </section>
+
+        <section id="add-transaction-section">
+            <h2>Add Transaction</h2>
+            <form id="transaction-form">
+                <div class="form-group">
+                    <label for="item-name">Item Name</label>
+                    <input type="text" id="item-name" name="itemName" placeholder="e.g., Lunch" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" placeholder="0.00" step="0.01" min="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                
+                <div id="error-message" class="error-message"></div>
+                
+                <button type="submit" class="btn-submit">Add Transaction</button>
+            </form>
+        </section>
+
+        <section id="category-management-section">
+            <h2>Manage Categories</h2>
+            <div id="custom-category-list" class="custom-category-list">
+                <p class="empty-state">No custom categories yet. Add one below!</p>
+            </div>
+            <div class="category-input-group">
+                <input type="text" id="category-name-input" placeholder="Enter category name" />
+                <button id="add-category-btn" class="btn-add-category">Add Category</button>
+            </div>
+            <div id="category-error-message" class="error-message"></div>
+        </section>
+
+        <section id="transaction-list-section">
+            <h2>Transaction History</h2>
+            <div id="transaction-list" class="transaction-list">
+                <p class="empty-state">No transactions yet. Add your first expense!</p>
+            </div>
+        </section>
+
+        <section id="chart-section">
+            <h2>Spending Distribution</h2>
+            <div class="chart-container">
+                <canvas id="spending-chart"></canvas>
+                <p id="chart-empty-state" class="empty-state">No data to display. Add transactions to see your spending distribution.</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="../js/app.js"></script>
+    
+    <script>
+        // Add test result logging
+        console.log('Category Management UI Manual Test loaded');
+        console.log('Follow the test instructions above to verify functionality');
+        
+        // Log when category is added
+        const originalAddCategory = window.setupCategoryManagementUI;
+        console.log('Test page ready. Use the UI to test category management functionality.');
+    </script>
+</body>
+</html>

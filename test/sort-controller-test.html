@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SortController Tests</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #667eea;
+      padding-bottom: 10px;
+    }
+    .test-results {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-top: 20px;
+    }
+    .pass {
+      color: #28a745;
+      font-weight: bold;
+    }
+    .fail {
+      color: #dc3545;
+      font-weight: bold;
+    }
+    .summary {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-left: 4px solid #667eea;
+      font-weight: bold;
+    }
+    pre {
+      background: #f8f9fa;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>SortController Unit Tests</h1>
+  <div class="test-results" id="results">
+    <p>Running tests...</p>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    // Mock LocalStorageManager for testing
+    class MockStorageManager {
+      constructor() {
+        this.sortPreference = null;
+      }
+
+      loadSortPreference() {
+        return this.sortPreference;
+      }
+
+      saveSortPreference(preference) {
+        this.sortPreference = preference;
+      }
+    }
+
+    // Test Suite
+    function runSortControllerTests() {
+      const results = [];
+      let passCount = 0;
+      let failCount = 0;
+
+      function assert(condition, testName) {
+        if (condition) {
+          results.push(`<div class="pass">✓ ${testName}</div>`);
+          passCount++;
+        } else {
+          results.push(`<div class="fail">✗ ${testName}</div>`);
+          failCount++;
+        }
+      }
+
+      // Test 1: Constructor initializes with default preference when no saved preference
+      {
+        const mockStorage = new MockStorageManager();
+        const sortController = new SortController(mockStorage);
+        const preference = sortController.getSortPreference();
+        
+        assert(
+          preference.criteria === 'timestamp' && preference.order === 'descending',
+          'Constructor initializes with default preference (timestamp descending)'
+        );
+      }
+
+      // Test 2: Constructor loads saved preference from storage
+      {
+        const mockStorage = new MockStorageManager();
+        mockStorage.sortPreference = { criteria: 'amount', order: 'ascending' };
+        const sortController = new SortController(mockStorage);
+        const preference = sortController.getSortPreference();
+        
+        assert(
+          preference.criteria === 'amount' && preference.order === 'ascending',
+          'Constructor loads saved preference from storage'
+        );
+      }
+
+      // Test 3: getSortPreference returns current preference
+      {
+        const mockStorage = new MockStorageManager();
+        const sortController = new SortController(mockStorage);
+        const preference = sortController.getSortPreference();
+        
+        assert(
+          preference && typeof preference === 'object' && 
+          preference.criteria && preference.order,
+          'getSortPreference returns preference object with criteria and order'
+        );
+      }
+
+      // Test 4: getSortPreference returns a copy (not reference)
+      {
+        const mockStorage = new MockStorageManager();
+        const sortController = new SortController(mockStorage);
+        const preference1 = sortController.getSortPreference();
+        const preference2 = sortController.getSortPreference();
+        
+        assert(
+          preference1 !== preference2,
+          'getSortPreference returns a copy, not a reference'
+        );
+      }
+
+      // Test 5: getDefaultPreference returns timestamp descending
+      {
+        const mockStorage = new MockStorageManager();
+        const sortController = new SortController(mockStorage);
+        const defaultPref = sortController.getDefaultPreference();
+        
+        assert(
+          defaultPref.criteria === 'timestamp' && defaultPref.order === 'descending',
+          'getDefaultPreference returns timestamp descending'
+        );
+      }
+
+      // Test 6: getDefaultPreference is consistent
+      {
+        const mockStorage = new MockStorageManager();
+        const sortController = new SortController(mockStorage);
+        const default1 = sortController.getDefaultPreference();
+        const default2 = sortController.getDefaultPreference();
+        
+        assert(
+          default1.criteria === default2.criteria && default1.order === default2.order,
+          'getDefaultPreference returns consistent values'
+        );
+      }
+
+      // Display results
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = `
+        <h2>Test Results</h2>
+        ${results.join('')}
+        <div class="summary">
+          <div>Passed: ${passCount}</div>
+          <div>Failed: ${failCount}</div>
+          <div>Total: ${passCount + failCount}</div>
+          <div style="margin-top: 10px; color: ${failCount === 0 ? '#28a745' : '#dc3545'}">
+            ${failCount === 0 ? '✓ All tests passed!' : '✗ Some tests failed'}
+          </div>
+        </div>
+      `;
+
+      return failCount === 0;
+    }
+
+    // Run tests when page loads
+    window.addEventListener('DOMContentLoaded', () => {
+      runSortControllerTests();
+    });
+  </script>
+</body>
+</html>

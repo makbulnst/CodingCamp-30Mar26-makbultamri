@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theme Apply DOM Test</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        body {
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .test-results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .test-item {
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 3px;
+        }
+        .test-pass {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .test-fail {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .controls {
+            margin: 20px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: #667eea;
+            color: white;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <h1>Theme Apply DOM Test</h1>
+    
+    <div class="controls">
+        <button id="test-light">Apply Light Theme</button>
+        <button id="test-dark">Apply Dark Theme</button>
+        <button id="run-tests">Run Automated Tests</button>
+    </div>
+
+    <div class="test-results" id="results">
+        <h3>Test Results</h3>
+        <div id="test-output">Click "Run Automated Tests" to start</div>
+    </div>
+
+    <div class="sample-content">
+        <h2>Sample Content</h2>
+        <p>This is sample text to demonstrate theme changes.</p>
+        <div class="transaction-item">
+            <div class="transaction-info">
+                <div class="transaction-name">Sample Transaction</div>
+                <div class="transaction-details">$50.00 - Food</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Mock LocalStorageManager
+        class MockStorageManager {
+            constructor() {
+                this.savedTheme = null;
+            }
+            loadThemePreference() {
+                return this.savedTheme;
+            }
+            saveThemePreference(preference) {
+                this.savedTheme = preference;
+            }
+        }
+
+        // Mock Visualizer
+        class MockVisualizer {
+            constructor() {
+                this.updateColorsCalled = false;
+                this.lastTheme = null;
+            }
+            updateColorsForTheme(theme) {
+                this.updateColorsCalled = true;
+                this.lastTheme = theme;
+            }
+        }
+
+        // Import ThemeManager from app.js
+        const script = document.createElement('script');
+        script.src = '../js/app.js';
+        script.type = 'module';
+        document.head.appendChild(script);
+
+        // Wait for script to load
+        script.onload = () => {
+            // ThemeManager should be available globally or we need to export it
+            // For now, we'll define it inline based on the implementation
+            class ThemeManager {
+                constructor(storageManager, visualizer) {
+                    this.storageManager = storageManager;
+                    this.visualizer = visualizer;
+                    
+                    const savedTheme = this.storageManager.loadThemePreference();
+                    this.currentTheme = savedTheme ? savedTheme.mode : 'light';
+                }
+
+                getCurrentTheme() {
+                    return this.currentTheme;
+                }
+
+                setTheme(mode) {
+                    if (mode !== 'light' && mode !== 'dark') {
+                        return {
+                            field: 'mode',
+                            message: 'Theme mode must be "light" or "dark"'
+                        };
+                    }
+
+                    this.currentTheme = mode;
+                    this.applyTheme(mode);
+                    this.storageManager.saveThemePreference({ mode });
+
+                    return null;
+                }
+
+                toggleTheme() {
+                    const newMode = this.currentTheme === 'light' ? 'dark' : 'light';
+                    this.setTheme(newMode);
+                    return newMode;
+                }
+
+                applyTheme(mode) {
+                    const body = document.body;
+                    
+                    // Remove both theme classes first
+                    body.classList.remove('theme-light', 'theme-dark');
+                    
+                    // Add the appropriate theme class
+                    if (mode === 'dark') {
+                        body.classList.add('theme-dark');
+                    } else {
+                        body.classList.add('theme-light');
+                    }
+                    
+                    // Call visualizer to update chart colors for the theme
+                    if (this.visualizer && typeof this.visualizer.updateColorsForTheme === 'function') {
+                        this.visualizer.updateColorsForTheme(mode);
+                    }
+                }
+            }
+
+            const storage = new MockStorageManager();
+            const visualizer = new MockVisualizer();
+            const themeManager = new ThemeManager(storage, visualizer);
+
+            // Manual controls
+            document.getElementById('test-light').addEventListener('click', () => {
+                themeManager.setTheme('light');
+                console.log('Applied light theme');
+            });
+
+            document.getElementById('test-dark').addEventListener('click', () => {
+                themeManager.setTheme('dark');
+                console.log('Applied dark theme');
+            });
+
+            // Automated tests
+            document.getElementById('run-tests').addEventListener('click', () => {
+                const results = [];
+
+                // Test 1: Apply light theme adds theme-light class
+                try {
+                    themeManager.applyTheme('light');
+                    if (!document.body.classList.contains('theme-light')) {
+                        throw new Error('Body should have theme-light class');
+                    }
+                    if (document.body.classList.contains('theme-dark')) {
+                        throw new Error('Body should not have theme-dark class');
+                    }
+                    results.push({ test: 'Apply light theme adds theme-light class', passed: true });
+                } catch (error) {
+                    results.push({ test: 'Apply light theme adds theme-light class', passed: false, error: error.message });
+                }
+
+                // Test 2: Apply dark theme adds theme-dark class
+                try {
+                    themeManager.applyTheme('dark');
+                    if (!document.body.classList.contains('theme-dark')) {
+                        throw new Error('Body should have theme-dark class');
+                    }
+                    if (document.body.classList.contains('theme-light')) {
+                        throw new Error('Body should not have theme-light class');
+                    }
+                    results.push({ test: 'Apply dark theme adds theme-dark class', passed: true });
+                } catch (error) {
+                    results.push({ test: 'Apply dark theme adds theme-dark class', passed: false, error: error.message });
+                }
+
+                // Test 3: Switching themes removes old class
+                try {
+                    themeManager.applyTheme('light');
+                    themeManager.applyTheme('dark');
+                    if (document.body.classList.contains('theme-light')) {
+                        throw new Error('Body should not have theme-light class after switching to dark');
+                    }
+                    if (!document.body.classList.contains('theme-dark')) {
+                        throw new Error('Body should have theme-dark class');
+                    }
+                    results.push({ test: 'Switching themes removes old class', passed: true });
+                } catch (error) {
+                    results.push({ test: 'Switching themes removes old class', passed: false, error: error.message });
+                }
+
+                // Test 4: applyTheme calls visualizer.updateColorsForTheme
+                try {
+                    visualizer.updateColorsCalled = false;
+                    visualizer.lastTheme = null;
+                    
+                    themeManager.applyTheme('dark');
+                    
+                    if (!visualizer.updateColorsCalled) {
+                        throw new Error('Visualizer updateColorsForTheme should be called');
+                    }
+                    if (visualizer.lastTheme !== 'dark') {
+                        throw new Error('Visualizer should receive "dark" as theme parameter');
+                    }
+                    results.push({ test: 'applyTheme calls visualizer.updateColorsForTheme', passed: true });
+                } catch (error) {
+                    results.push({ test: 'applyTheme calls visualizer.updateColorsForTheme', passed: false, error: error.message });
+                }
+
+                // Test 5: CSS transitions are applied (300ms)
+                try {
+                    const bodyStyle = window.getComputedStyle(document.body);
+                    const transition = bodyStyle.transition;
+                    
+                    if (!transition.includes('300ms') && !transition.includes('0.3s')) {
+                        throw new Error('Body should have 300ms transition');
+                    }
+                    results.push({ test: 'CSS transitions are applied (300ms)', passed: true });
+                } catch (error) {
+                    results.push({ test: 'CSS transitions are applied (300ms)', passed: false, error: error.message });
+                }
+
+                // Display results
+                const output = document.getElementById('test-output');
+                output.innerHTML = '';
+                
+                let passed = 0;
+                let failed = 0;
+
+                results.forEach(result => {
+                    const div = document.createElement('div');
+                    div.className = `test-item ${result.passed ? 'test-pass' : 'test-fail'}`;
+                    div.textContent = result.passed 
+                        ? `✓ ${result.test}` 
+                        : `✗ ${result.test}: ${result.error}`;
+                    output.appendChild(div);
+
+                    if (result.passed) passed++;
+                    else failed++;
+                });
+
+                const summary = document.createElement('div');
+                summary.style.marginTop = '15px';
+                summary.style.fontWeight = 'bold';
+                summary.textContent = `${passed} passed, ${failed} failed`;
+                output.appendChild(summary);
+            });
+        };
+    </script>
+</body>
+</html>

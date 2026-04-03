@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Category Deletion Tests</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    #output {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 20px;
+      margin-top: 20px;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .success {
+      color: #28a745;
+    }
+    .error {
+      color: #dc3545;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Category Deletion Tests</h1>
+    <p class="subtitle">Task 1.7: Implement custom category deletion logic</p>
+    
+    <button onclick="runTests()">Run Tests</button>
+    
+    <div id="output"></div>
+  </div>
+
+  <!-- Load the CategoryManager from app.js -->
+  <script src="../js/app.js"></script>
+  
+  <!-- Load the test file -->
+  <script src="category-deletion.test.js"></script>
+  
+  <script>
+    function runTests() {
+      const output = document.getElementById('output');
+      output.innerHTML = 'Running tests...\n\n';
+      
+      // Capture console.log output
+      const originalLog = console.log;
+      console.log = function(...args) {
+        const message = args.join(' ');
+        output.innerHTML += message + '\n';
+        
+        // Apply styling
+        if (message.includes('✓') || message.includes('PASSED')) {
+          const lines = output.innerHTML.split('\n');
+          const lastLine = lines[lines.length - 2];
+          lines[lines.length - 2] = `<span class="success">${lastLine}</span>`;
+          output.innerHTML = lines.join('\n');
+        } else if (message.includes('✗') || message.includes('FAILED')) {
+          const lines = output.innerHTML.split('\n');
+          const lastLine = lines[lines.length - 2];
+          lines[lines.length - 2] = `<span class="error">${lastLine}</span>`;
+          output.innerHTML = lines.join('\n');
+        }
+        
+        originalLog.apply(console, args);
+      };
+      
+      // Run the tests
+      try {
+        const allPassed = runCategoryDeletionTests();
+        
+        if (allPassed) {
+          output.innerHTML += '\n<span class="success">✓ All tests passed!</span>';
+        } else {
+          output.innerHTML += '\n<span class="error">✗ Some tests failed</span>';
+        }
+      } catch (error) {
+        output.innerHTML += `\n<span class="error">Error running tests: ${error.message}</span>`;
+      }
+      
+      // Restore console.log
+      console.log = originalLog;
+    }
+  </script>
+</body>
+</html>

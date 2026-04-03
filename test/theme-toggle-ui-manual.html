@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theme Toggle UI Manual Test</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <style>
+        .test-section {
+            margin: 20px;
+            padding: 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-secondary);
+        }
+        .test-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--text-heading);
+        }
+        .test-description {
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+        .test-result {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .test-pass {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-fail {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .checklist {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .checklist li {
+            padding: 8px;
+            margin: 5px 0;
+            background-color: var(--form-bg);
+            border-radius: 4px;
+        }
+        .checklist li:before {
+            content: "☐ ";
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Theme Toggle UI Manual Test</h1>
+            <button id="theme-toggle" class="btn-theme-toggle" aria-label="Toggle dark mode">
+                <span class="theme-icon">☀️</span>
+            </button>
+        </header>
+
+        <div class="test-section">
+            <div class="test-title">Sub-task 10.1: Theme Toggle Button Presence</div>
+            <div class="test-description">
+                Verify that the theme toggle button is visible in the header (top-right corner).
+            </div>
+            <ul class="checklist">
+                <li>Theme toggle button is visible in the header</li>
+                <li>Button is positioned in the top-right corner</li>
+                <li>Button displays sun icon (☀️) in light mode</li>
+                <li>Button has circular shape with border</li>
+                <li>Button is keyboard accessible (can be focused with Tab)</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">Sub-task 10.2: Theme Toggle Functionality</div>
+            <div class="test-description">
+                Click the theme toggle button and verify the following:
+            </div>
+            <ul class="checklist">
+                <li>Clicking button toggles between light and dark modes</li>
+                <li>Icon changes from sun (☀️) to moon (🌙) when switching to dark mode</li>
+                <li>Icon changes from moon (🌙) to sun (☀️) when switching to light mode</li>
+                <li>Background colors change smoothly (300ms transition)</li>
+                <li>Text colors change to maintain readability</li>
+                <li>Button can be activated with Enter key</li>
+                <li>Button can be activated with Space key</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">Sub-task 10.3: Theme Persistence</div>
+            <div class="test-description">
+                Test theme preference persistence:
+            </div>
+            <ul class="checklist">
+                <li>Toggle to dark mode</li>
+                <li>Refresh the page (F5 or Ctrl+R)</li>
+                <li>Verify dark mode is still active after refresh</li>
+                <li>Verify moon icon (🌙) is displayed after refresh</li>
+                <li>Toggle to light mode</li>
+                <li>Refresh the page again</li>
+                <li>Verify light mode is active after refresh</li>
+                <li>Verify sun icon (☀️) is displayed after refresh</li>
+            </ul>
+        </div>
+
+        <section id="total-balance-section">
+            <h2>Total Balance</h2>
+            <div id="total-balance" class="balance-amount">$0.00</div>
+        </section>
+
+        <section id="add-transaction-section">
+            <h2>Add Transaction</h2>
+            <form id="transaction-form">
+                <div class="form-group">
+                    <label for="item-name">Item Name</label>
+                    <input type="text" id="item-name" name="itemName" placeholder="e.g., Lunch" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" placeholder="0.00" step="0.01" min="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                
+                <div id="error-message" class="error-message"></div>
+                
+                <button type="submit" class="btn-submit">Add Transaction</button>
+            </form>
+        </section>
+
+        <section id="transaction-list-section">
+            <h2>Transaction History</h2>
+            <div class="sort-controls">
+                <label for="sort-select">Sort by:</label>
+                <select id="sort-select" class="sort-dropdown">
+                    <option value="timestamp-descending">Most Recent</option>
+                    <option value="timestamp-ascending">Oldest First</option>
+                    <option value="amount-descending">Highest Amount</option>
+                    <option value="amount-ascending">Lowest Amount</option>
+                    <option value="category-ascending">By Category</option>
+                </select>
+            </div>
+            <div id="transaction-list" class="transaction-list">
+                <p class="empty-state">No transactions yet. Add your first expense!</p>
+            </div>
+        </section>
+
+        <section id="chart-section">
+            <h2>Spending Distribution</h2>
+            <div class="chart-container">
+                <canvas id="spending-chart"></canvas>
+                <p id="chart-empty-state" class="empty-state">No data to display. Add transactions to see your spending distribution.</p>
+            </div>
+        </section>
+
+        <div class="test-section">
+            <div class="test-title">Visual Verification Checklist</div>
+            <div class="test-description">
+                Verify the following visual aspects in both light and dark modes:
+            </div>
+            <ul class="checklist">
+                <li>All text is readable with sufficient contrast</li>
+                <li>Form inputs have appropriate background colors</li>
+                <li>Buttons maintain visibility and hover effects</li>
+                <li>Transaction list items are clearly distinguishable</li>
+                <li>Chart colors are visible and distinct</li>
+                <li>Borders and separators are visible but not harsh</li>
+                <li>Smooth transitions occur when switching themes (300ms)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+</body>
+</html>

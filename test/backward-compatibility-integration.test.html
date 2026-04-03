@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backward Compatibility Integration Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .test-section h3 {
+      margin-top: 0;
+    }
+    .pass {
+      color: green;
+      font-weight: bold;
+    }
+    .fail {
+      color: red;
+      font-weight: bold;
+    }
+    .info {
+      color: #666;
+      font-size: 0.9em;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    #results {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Backward Compatibility Integration Test</h1>
+  <p class="info">This test verifies that the actual app.js implementation handles missing/corrupted preferences gracefully.</p>
+
+  <div class="test-section">
+    <h3>Test Setup</h3>
+    <button onclick="clearAllPreferences()">Clear All Preferences</button>
+    <button onclick="corruptAllPreferences()">Corrupt All Preferences</button>
+    <button onclick="setValidPreferences()">Set Valid Preferences</button>
+    <p id="setup-status"></p>
+  </div>
+
+  <div class="test-section">
+    <h3>Test Execution</h3>
+    <button onclick="runTest1()">Test 1: No Preferences</button>
+    <button onclick="runTest2()">Test 2: Corrupted Preferences</button>
+    <button onclick="runTest3()">Test 3: Valid Preferences</button>
+  </div>
+
+  <div id="results">
+    <h3>Test Results</h3>
+    <div id="test-output"></div>
+  </div>
+
+  <!-- Hidden canvas for Chart.js -->
+  <canvas id="test-chart" style="display: none;"></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    function log(message, type = 'info') {
+      const output = document.getElementById('test-output');
+      const p = document.createElement('p');
+      p.className = type;
+      p.textContent = message;
+      output.appendChild(p);
+    }
+
+    function clearOutput() {
+      document.getElementById('test-output').innerHTML = '';
+    }
+
+    function clearAllPreferences() {
+      localStorage.removeItem('expense-tracker-custom-categories');
+      localStorage.removeItem('expense-tracker-sort-preference');
+      localStorage.removeItem('expense-tracker-theme-preference');
+      document.getElementById('setup-status').textContent = '✓ All preferences cleared';
+    }
+
+    function corruptAllPreferences() {
+      localStorage.setItem('expense-tracker-custom-categories', '{invalid json}');
+      localStorage.setItem('expense-tracker-sort-preference', 'not json');
+      localStorage.setItem('expense-tracker-theme-preference', '[array]');
+      document.getElementById('setup-status').textContent = '✓ All preferences corrupted';
+    }
+
+    function setValidPreferences() {
+      localStorage.setItem('expense-tracker-custom-categories', 
+        JSON.stringify([{ name: 'Healthcare', color: '#9C27B0' }]));
+      localStorage.setItem('expense-tracker-sort-preference', 
+        JSON.stringify({ criteria: 'amount', order: 'ascending' }));
+      localStorage.setItem('expense-tracker-theme-preference', 
+        JSON.stringify({ mode: 'dark' }));
+      document.getElementById('setup-status').textContent = '✓ Valid preferences set';
+    }
+
+    function runTest1() {
+      clearOutput();
+      log('=== Test 1: No Preferences (Backward Compatibility) ===');
+      
+      clearAllPreferences();
+      
+      try {
+        // Initialize components
+        const storageManager = new LocalStorageManager('test');
+        
+        // Test custom categories
+        const categoryManager = new CategoryManager(storageManager, ['Food', 'Transport', 'Fun']);
+        categoryManager.customCategories = storageManager.loadCustomCategories();
+        
+        const allCategories = categoryManager.getAllCategories();
+        if (allCategories.length === 3 && allCategories.includes('Food')) {
+          log('✓ Sub-task 13.1: Custom categories default to Food, Transport, Fun', 'pass');
+        } else {
+          log('✗ Sub-task 13.1: Failed - got ' + JSON.stringify(allCategories), 'fail');
+        }
+        
+        // Test sort preference
+        const sortController = new SortController(storageManager);
+        const sortPref = sortController.getSortPreference();
+        
+        if (sortPref.criteria === 'timestamp' && sortPref.order === 'descending') {
+          log('✓ Sub-task 13.2: Sort preference defaults to timestamp descending', 'pass');
+        } else {
+          log('✗ Sub-task 13.2: Failed - got ' + JSON.stringify(sortPref), 'fail');
+        }
+        
+        // Test theme preference
+        const themeManager = new ThemeManager(storageManager, null);
+        const theme = themeManager.getCurrentTheme();
+        
+        if (theme === 'light') {
+          log('✓ Sub-task 13.3: Theme preference defaults to light mode', 'pass');
+        } else {
+          log('✗ Sub-task 13.3: Failed - got ' + theme, 'fail');
+        }
+        
+        log('=== Test 1 Complete ===', 'pass');
+        
+      } catch (error) {
+        log('✗ Test 1 Failed: ' + error.message, 'fail');
+      }
+    }
+
+    function runTest2() {
+      clearOutput();
+      log('=== Test 2: Corrupted Preferences (Error Recovery) ===');
+      
+      corruptAllPreferences();
+      
+      try {
+        // Initialize components
+        const storageManager = new LocalStorageManager('test');
+        
+        // Test custom categories
+        const categoryManager = new CategoryManager(storageManager, ['Food', 'Transport', 'Fun']);
+        categoryManager.customCategories = storageManager.loadCustomCategories();
+        
+        const allCategories = categoryManager.getAllCategories();
+        if (allCategories.length === 3) {
+          log('✓ Sub-task 13.1: Corrupted custom categories recovered to defaults', 'pass');
+        } else {
+          log('✗ Sub-task 13.1: Failed to recover - got ' + JSON.stringify(allCategories), 'fail');
+        }
+        
+        // Test sort preference
+        const sortController = new SortController(storageManager);
+        const sortPref = sortController.getSortPreference();
+        
+        if (sortPref.criteria === 'timestamp' && sortPref.order === 'descending') {
+          log('✓ Sub-task 13.2: Corrupted sort preference recovered to default', 'pass');
+        } else {
+          log('✗ Sub-task 13.2: Failed to recover - got ' + JSON.stringify(sortPref), 'fail');
+        }
+        
+        // Test theme preference
+        const themeManager = new ThemeManager(storageManager, null);
+        const theme = themeManager.getCurrentTheme();
+        
+        if (theme === 'light') {
+          log('✓ Sub-task 13.3: Corrupted theme preference recovered to light mode', 'pass');
+        } else {
+          log('✗ Sub-task 13.3: Failed to recover - got ' + theme, 'fail');
+        }
+        
+        log('=== Test 2 Complete ===', 'pass');
+        
+      } catch (error) {
+        log('✗ Test 2 Failed: ' + error.message, 'fail');
+      }
+    }
+
+    function runTest3() {
+      clearOutput();
+      log('=== Test 3: Valid Preferences (Normal Operation) ===');
+      
+      setValidPreferences();
+      
+      try {
+        // Initialize components
+        const storageManager = new LocalStorageManager('test');
+        
+        // Test custom categories
+        const categoryManager = new CategoryManager(storageManager, ['Food', 'Transport', 'Fun']);
+        categoryManager.customCategories = storageManager.loadCustomCategories();
+        
+        const allCategories = categoryManager.getAllCategories();
+        if (allCategories.length === 4 && allCategories.includes('Healthcare')) {
+          log('✓ Custom categories loaded correctly (includes Healthcare)', 'pass');
+        } else {
+          log('✗ Failed to load custom categories - got ' + JSON.stringify(allCategories), 'fail');
+        }
+        
+        // Test sort preference
+        const sortController = new SortController(storageManager);
+        const sortPref = sortController.getSortPreference();
+        
+        if (sortPref.criteria === 'amount' && sortPref.order === 'ascending') {
+          log('✓ Sort preference loaded correctly (amount ascending)', 'pass');
+        } else {
+          log('✗ Failed to load sort preference - got ' + JSON.stringify(sortPref), 'fail');
+        }
+        
+        // Test theme preference
+        const themeManager = new ThemeManager(storageManager, null);
+        const theme = themeManager.getCurrentTheme();
+        
+        if (theme === 'dark') {
+          log('✓ Theme preference loaded correctly (dark mode)', 'pass');
+        } else {
+          log('✗ Failed to load theme preference - got ' + theme, 'fail');
+        }
+        
+        log('=== Test 3 Complete ===', 'pass');
+        
+      } catch (error) {
+        log('✗ Test 3 Failed: ' + error.message, 'fail');
+      }
+    }
+
+    // Auto-run all tests on load
+    window.addEventListener('DOMContentLoaded', () => {
+      log('Backward Compatibility Integration Tests Ready');
+      log('Click buttons to run individual tests or check console for errors');
+    });
+  </script>
+</body>
+</html>

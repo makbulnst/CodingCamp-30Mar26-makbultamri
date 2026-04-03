@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Theme Chart Colors Tests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    #test-results {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-pass { color: green; }
+    .test-fail { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Theme Chart Colors Tests</h1>
+  <div id="test-results"></div>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Application code -->
+  <script src="../js/app.js"></script>
+
+  <!-- Test framework -->
+  <script>
+    // Simple test framework
+    const tests = [];
+    let currentDescribe = '';
+    
+    function describe(name, fn) {
+      currentDescribe = name;
+      fn();
+    }
+    
+    function it(name, fn) {
+      tests.push({ describe: currentDescribe, name, fn });
+    }
+    
+    function expect(actual) {
+      return {
+        toBe(expected) {
+          if (actual !== expected) {
+            throw new Error(`Expected ${actual} to be ${expected}`);
+          }
+        },
+        toContain(expected) {
+          if (!actual.includes(expected)) {
+            throw new Error(`Expected ${JSON.stringify(actual)} to contain ${expected}`);
+          }
+        }
+      };
+    }
+    
+    let setupFn = null;
+    let teardownFn = null;
+    
+    function beforeEach(fn) {
+      setupFn = fn;
+    }
+    
+    function afterEach(fn) {
+      teardownFn = fn;
+    }
+  </script>
+
+  <!-- Test suite -->
+  <script src="theme-chart-colors.test.js"></script>
+
+  <!-- Test runner -->
+  <script>
+    async function runTests() {
+      const results = {
+        total: tests.length,
+        passed: 0,
+        failed: 0,
+        failures: []
+      };
+      
+      const resultsDiv = document.getElementById('test-results');
+      
+      for (const test of tests) {
+        try {
+          if (setupFn) setupFn();
+          
+          const result = test.fn();
+          if (result instanceof Promise) {
+            await result;
+          }
+          
+          results.passed++;
+          const p = document.createElement('p');
+          p.className = 'test-pass';
+          p.textContent = `✓ ${test.describe} - ${test.name}`;
+          resultsDiv.appendChild(p);
+          console.log(`✓ ${test.describe} - ${test.name}`);
+          
+          if (teardownFn) teardownFn();
+        } catch (error) {
+          results.failed++;
+          results.failures.push(`${test.describe} - ${test.name}: ${error.message}`);
+          const p = document.createElement('p');
+          p.className = 'test-fail';
+          p.textContent = `✗ ${test.describe} - ${test.name}: ${error.message}`;
+          resultsDiv.appendChild(p);
+          console.error(`✗ ${test.describe} - ${test.name}:`, error);
+          
+          if (teardownFn) teardownFn();
+        }
+      }
+      
+      // Summary
+      const summary = document.createElement('div');
+      summary.innerHTML = `<h2>Summary</h2><p>Total: ${results.total}, Passed: ${results.passed}, Failed: ${results.failed}</p>`;
+      resultsDiv.appendChild(summary);
+      
+      console.log(`\nTotal: ${results.total}, Passed: ${results.passed}, Failed: ${results.failed}`);
+      
+      // Make results available to test runner
+      window.testResults = results;
+    }
+    
+    // Run tests when page loads
+    window.addEventListener('load', () => {
+      setTimeout(runTests, 100);
+    });
+  </script>
+</body>
+</html>

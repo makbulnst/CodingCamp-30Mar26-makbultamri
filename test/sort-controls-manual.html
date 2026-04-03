@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sort Controls Manual Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        h2 {
+            color: #666;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+        }
+        .sort-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .sort-controls label {
+            font-weight: 500;
+        }
+        .sort-dropdown {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+        .transaction-list {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            background-color: #fafafa;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background-color: white;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        .transaction-details {
+            display: flex;
+            gap: 15px;
+        }
+        .test-info {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .test-info h3 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+        .test-info ul {
+            margin: 10px 0;
+        }
+        .test-info li {
+            margin: 5px 0;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #5568d3;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sort Controls Manual Test</h1>
+
+    <div class="test-section">
+        <h2>Test Instructions</h2>
+        <div class="test-info">
+            <h3>What to Test:</h3>
+            <ul>
+                <li><strong>Sort Dropdown:</strong> Change the sort option and verify transactions re-order correctly</li>
+                <li><strong>Persistence:</strong> Reload the page and verify the sort preference is remembered</li>
+                <li><strong>Add Transaction:</strong> Add a new transaction and verify it appears in the correct sorted position</li>
+                <li><strong>All Sort Options:</strong> Test all 5 sort options (Most Recent, Oldest First, Highest Amount, Lowest Amount, By Category)</li>
+            </ul>
+            <h3>Expected Behavior:</h3>
+            <ul>
+                <li>Dropdown should show current sort preference on page load</li>
+                <li>Changing dropdown should immediately re-sort the transaction list</li>
+                <li>Sort preference should persist after page reload</li>
+                <li>Adding/deleting transactions should maintain the current sort order</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Controls</h2>
+        <button onclick="addSampleTransactions()">Add Sample Transactions</button>
+        <button onclick="clearTransactions()">Clear All Transactions</button>
+        <button onclick="checkSortPreference()">Check Current Sort Preference</button>
+        <button onclick="location.reload()">Reload Page</button>
+        <div id="status"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Transaction List with Sort Controls</h2>
+        
+        <div class="sort-controls">
+            <label for="sort-select">Sort by:</label>
+            <select id="sort-select" class="sort-dropdown">
+                <option value="timestamp-descending">Most Recent</option>
+                <option value="timestamp-ascending">Oldest First</option>
+                <option value="amount-descending">Highest Amount</option>
+                <option value="amount-ascending">Lowest Amount</option>
+                <option value="category-ascending">By Category</option>
+            </select>
+        </div>
+
+        <div id="transaction-list" class="transaction-list">
+            <p style="text-align: center; color: #999; padding: 20px;">No transactions yet. Click "Add Sample Transactions" to get started.</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        // Initialize components
+        let storageManager;
+        let categoryManager;
+        let sortController;
+        let expenseTracker;
+        let visualizer;
+
+        function initializeTestApp() {
+            // Create a canvas element for the visualizer (required but not displayed)
+            const canvas = document.createElement('canvas');
+            canvas.id = 'test-chart';
+            canvas.style.display = 'none';
+            document.body.appendChild(canvas);
+
+            storageManager = new LocalStorageManager('test-sort-controls');
+            categoryManager = new CategoryManager(storageManager, ['Food', 'Transport', 'Fun']);
+            categoryManager.customCategories = storageManager.loadCustomCategories();
+            sortController = new SortController(storageManager);
+            visualizer = new Visualizer(canvas, categoryManager);
+            expenseTracker = new ExpenseTracker(storageManager, visualizer, categoryManager, sortController);
+
+            // Load existing transactions
+            expenseTracker.transactions = storageManager.loadTransactions();
+
+            // Set up sort controls
+            setupSortControls(sortController, expenseTracker);
+
+            // Render initial state
+            renderTransactionList();
+        }
+
+        function renderTransactionList() {
+            const listContainer = document.getElementById('transaction-list');
+            
+            if (expenseTracker.transactions.length === 0) {
+                listContainer.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">No transactions yet. Click "Add Sample Transactions" to get started.</p>';
+                return;
+            }
+
+            const sortPref = sortController.getSortPreference();
+            const sortedTransactions = sortController.sortTransactions(
+                expenseTracker.transactions,
+                sortPref.criteria,
+                sortPref.order
+            );
+
+            listContainer.innerHTML = sortedTransactions.map(transaction => `
+                <div class="transaction-item">
+                    <div class="transaction-details">
+                        <span><strong>${transaction.itemName}</strong></span>
+                        <span>$${transaction.amount.toFixed(2)}</span>
+                        <span>(${transaction.category})</span>
+                        <span style="color: #999; font-size: 0.9em;">${new Date(transaction.timestamp).toLocaleString()}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addSampleTransactions() {
+            const sampleTransactions = [
+                { name: 'Lunch', amount: 15.50, category: 'Food' },
+                { name: 'Bus Ticket', amount: 5.00, category: 'Transport' },
+                { name: 'Movie', amount: 25.00, category: 'Fun' },
+                { name: 'Dinner', amount: 30.00, category: 'Food' },
+                { name: 'Taxi', amount: 12.00, category: 'Transport' },
+                { name: 'Coffee', amount: 4.50, category: 'Food' },
+                { name: 'Concert', amount: 45.00, category: 'Fun' },
+                { name: 'Uber', amount: 18.00, category: 'Transport' }
+            ];
+
+            sampleTransactions.forEach(tx => {
+                expenseTracker.addTransaction(tx.name, tx.amount, tx.category);
+            });
+
+            renderTransactionList();
+            showStatus('Added 8 sample transactions', 'success');
+        }
+
+        function clearTransactions() {
+            expenseTracker.transactions = [];
+            storageManager.saveTransactions([]);
+            renderTransactionList();
+            showStatus('All transactions cleared', 'info');
+        }
+
+        function checkSortPreference() {
+            const pref = sortController.getSortPreference();
+            const dropdown = document.getElementById('sort-select');
+            showStatus(`Current sort: ${pref.criteria} ${pref.order} (Dropdown: ${dropdown.value})`, 'info');
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            setTimeout(() => {
+                statusDiv.textContent = '';
+                statusDiv.className = '';
+            }, 3000);
+        }
+
+        // Override the setupSortControls to also call our render function
+        const originalSetupSortControls = setupSortControls;
+        setupSortControls = function(sortController, expenseTracker) {
+            originalSetupSortControls(sortController, expenseTracker);
+            
+            // Add additional listener to update our custom render
+            const sortDropdown = document.getElementById('sort-select');
+            sortDropdown.addEventListener('change', () => {
+                renderTransactionList();
+                showStatus('Sort order updated', 'success');
+            });
+        };
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', initializeTestApp);
+    </script>
+</body>
+</html>
